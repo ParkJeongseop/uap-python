@@ -25,7 +25,7 @@ class MetadataHook(MetadataHookInterface):
                     }
                 },
             )
-        except errors.NotSdistError:
+        except (errors.NotSdistError, errors.NoTagError):  # fork: submodule clone has no tags
             with open(os.path.join(self.root, "uap-core", "package.json")) as ufile:
                 ujson = json.load(ufile)
                 v = ujson["version"]
