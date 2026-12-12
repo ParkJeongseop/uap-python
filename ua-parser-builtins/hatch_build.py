@@ -14,11 +14,17 @@ from hatchling.metadata.plugin.interface import MetadataHookInterface
 from versioningit import errors, get_version
 
 
+def _uap_core(root: str) -> str:
+    # fork: on Windows git checks the uap-core symlink out as a text file
+    p = os.path.join(root, "uap-core")
+    return p if os.path.isdir(p) else os.path.normpath(os.path.join(root, "..", "uap-core"))
+
+
 class MetadataHook(MetadataHookInterface):
     def update(self, metadata: dict[str, Any]) -> None:
         try:
             v = get_version(
-                os.path.join(self.root, "uap-core"),
+                _uap_core(self.root),
                 config={
                     "format": {
                         "distance": "{next_version}.dev{distance}",
@@ -26,7 +32,7 @@ class MetadataHook(MetadataHookInterface):
                 },
             )
         except (errors.NotSdistError, errors.NoTagError):  # fork: submodule clone has no tags
-            with open(os.path.join(self.root, "uap-core", "package.json")) as ufile:
+            with open(os.path.join(_uap_core(self.root), "package.json")) as ufile:
                 ujson = json.load(ufile)
                 v = ujson["version"]
         if v in ("0.15.0", "0.16.0", "0.18.0"):
@@ -41,11 +47,11 @@ class CompilerHook(BuildHookInterface):
         version: str,
         build_data: dict[str, Any],
     ) -> None:
-        rev = os.path.join(self.root, "uap-core/REVISION")
+        rev = os.path.join(_uap_core(self.root), "REVISION")
         if os.path.exists(rev):
             build_data["force_include"][rev] = "REVISION"
 
-        with open(os.path.join(self.root, "uap-core/regexes.yaml"), "rb") as f:
+        with open(os.path.join(_uap_core(self.root), "regexes.yaml"), "rb") as f:
             data = yaml.safe_load(f)
 
         with (
